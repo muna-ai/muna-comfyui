@@ -60,6 +60,7 @@ test("explicit denotations override numeric storage types", () => {
     assert.equal(widgetConfig(audio.signature.inputs[0]), null);
     assert.equal(socketType({ dtype: "float32", denotation: "embedding" }), "MUNA_ARRAY");
     assert.equal(socketType({ dtype: "binary", denotation: "3d" }), "MUNA_MODEL3D");
+    assert.equal(socketType({ dtype: "binary", denotation: "3d" }, true), "FILE_3D_SPLAT_ANY");
     assert.equal(socketType({ dtype: "image_list" }), "IMAGE");
     assert.equal(socketType({ dtype: "dict" }), "MUNA_DICT");
 });

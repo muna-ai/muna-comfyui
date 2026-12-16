@@ -14,7 +14,7 @@ export function socketType(parameter, output = false) {
     if (parameter.denotation === "audio")
         return "AUDIO";
     if (parameter.denotation === "3d")
-        return "MUNA_MODEL3D";
+        return output ? "FILE_3D_SPLAT_ANY" : "MUNA_MODEL3D";
     if (parameter.dtype === "image" || parameter.dtype === "image_list")
         return "IMAGE";
     if (parameter.dtype === "array_list")

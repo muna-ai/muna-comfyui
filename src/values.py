@@ -3,6 +3,7 @@
 #   Copyright © 2026 NatML Inc. All Rights Reserved.
 #
 
+from io import BytesIO
 from muna import Parameter, Value
 from numpy import array, asarray, float32, isfinite, ndarray, stack, uint8
 from PIL.Image import Image, fromarray
@@ -52,6 +53,8 @@ def output_value(
     """
     dtype = parameter.dtype
     match (dtype, parameter.denotation):
+        case (_, "3d"):
+            return _splat_file(value, parameter.name)
         case (_, "depth_map"):
             maps = value if dtype == "array_list" else [value]
             arrays = [array(depth, dtype=float32, copy=True) for depth in maps]
@@ -90,3 +93,40 @@ def output_value(
             return value.item()
         case _:
             return value
+
+def _splat_file(
+    value: Value,
+    name: str
+) -> Any:
+    if isinstance(value, BytesIO):
+        value = value.getvalue()
+    error = f"{name} must return a Gaussian splat in PLY format."
+    if not isinstance(value, bytes):
+        raise ValueError(error)
+    # PLY also stores meshes and point clouds. Check the vertex attributes
+    # used by Gaussian splats before advertising the file to Preview Splat.
+    stream = BytesIO(value)
+    if stream.readline(8).strip() != b"ply":
+        raise ValueError(error)
+    vertex_properties = set()
+    in_vertex = False
+    for line in stream:
+        fields = line.split()
+        if fields == [b"end_header"]:
+            break
+        if fields[:1] == [b"element"]:
+            in_vertex = fields[1:2] == [b"vertex"]
+        if in_vertex and fields[:1] == [b"property"]:
+            vertex_properties.add(fields[-1])
+    else:
+        raise ValueError(error)
+    if not {b"x", b"y", b"z", b"opacity", b"scale_0", b"scale_1", b"scale_2",
+            b"rot_0", b"rot_1", b"rot_2", b"rot_3", b"f_dc_0", b"f_dc_1", b"f_dc_2"} <= vertex_properties:
+        raise ValueError(error)
+    try:
+        from comfy_api.latest import Types
+        file_type = Types.File3D
+    except (ImportError, AttributeError) as exc:
+        raise RuntimeError("Update ComfyUI to a version with Preview Splat to use Muna 3D outputs.") from exc
+    stream.seek(0)
+    return file_type(stream, file_format="ply")

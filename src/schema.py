@@ -21,6 +21,7 @@ def socket_type(
     match (denotation, dtype):
         case ("depth_map", _) if output:     return "IMAGE"
         case ("audio", _):                   return "AUDIO"
+        case ("3d", _) if output:            return "FILE_3D_SPLAT_ANY"
         case ("3d", _):                      return "MUNA_MODEL3D"
         case (_, "image" | "image_list"):    return "IMAGE"
         case (_, "array_list"):              return "MUNA_ARRAY_LIST"
